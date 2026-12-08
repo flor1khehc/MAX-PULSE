@@ -1,0 +1,50 @@
+
+name: Build MAX PULSE
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '7.3.3'
+
+      - name: Build MAX PULSE
+        run: |
+          ZIP_FILE=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then
+            echo "Source ZIP not found"
+            exit 1
+          fi
+          mkdir source
+          unzip -q "$ZIP_FILE" -d source
+          BUILD_FILE=$(find source -name build.gradle -print -quit)
+          if [ -z "$BUILD_FILE" ]; then
+            echo "build.gradle not found"
+            exit 1
+          fi
+          cd "$(dirname "$BUILD_FILE")"
+          gradle build
+
+      - name: Upload mod
+        uses: actions/upload-artifact@v4
+        with:
+          name: MAX-PULSE-1.16.5
+          path: source/**/build/libs/*.jar
